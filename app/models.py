@@ -1,7 +1,12 @@
+
+from typing import Optional
+from datetime import datetime
+
 from sqlalchemy import String, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+
 
 class Order(Base):
     __tablename__ = "orders"
@@ -11,19 +16,32 @@ class Order(Base):
         primary_key=True
     )
 
-    patient_name: Mapped[str] = mapped_column(String)
-    pharmacy_name: Mapped[str] = mapped_column(String)
+    patient_name: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
 
-    status: Mapped[str] = mapped_column(String)
+    pharmacy_name: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
 
-    estimated_delivery: Mapped[str | None] = mapped_column(
+    status: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
+
+    estimated_delivery: Mapped[Optional[str]] = mapped_column(
         String,
         nullable=True
     )
 
-    delivery_address: Mapped[str] = mapped_column(String)
+    delivery_address: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
 
-    created_at: Mapped[DateTime | None] = mapped_column(
+    created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )
