@@ -13,7 +13,11 @@ if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is not set. Check your .env file.")
 
 engine = create_engine(
-    DATABASE_URL,
+    DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1
+    ),
     pool_pre_ping=True
 )
 
