@@ -25,3 +25,32 @@ def get_order_status(order_id: str):
 
     finally:
         db.close()
+
+
+def mark_order_ready(order_id: str):
+    db = SessionLocal()
+
+    try:
+        order = db.query(Order).filter(
+            Order.order_id == order_id
+        ).first()
+
+        if order is None:
+            return None
+
+        order.status = "ready_for_pickup"
+
+        db.commit()
+        db.refresh(order)
+
+        return {
+              "order_id": order.order_id,
+            "status": order.status
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
