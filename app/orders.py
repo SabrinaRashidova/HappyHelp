@@ -4,6 +4,7 @@ from app.models import DeliveryIssue, Order
 
 
 def get_order_status(order_id: str):
+    """Retrieve an order's current status using its order ID."""
     db = SessionLocal()
 
     try:
