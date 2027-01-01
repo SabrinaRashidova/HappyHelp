@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 from app.database import engine
+from app.orders import get_order_status
+
 
 app = FastAPI(
     title="HappyHelp API",
@@ -20,3 +22,13 @@ def test_db():
             return {"message": "Successfully connected to Supabase!"}
     except Exception as e:
         return {"error": str(e)}
+    
+
+@app.get("/orders/{order_id}")
+def order_status(order_id: str):
+    order = get_order_status(order_id)
+
+    if order is None:
+        return {"error": "Order not found"}
+
+    return order
