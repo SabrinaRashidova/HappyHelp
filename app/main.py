@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi import FastAPI
 from sqlalchemy import text
 from app.database import engine
-from app.orders import get_order_status
+from app.orders import get_order_status,mark_order_ready
 
 
 app = FastAPI(
@@ -29,6 +29,18 @@ def test_db():
 @app.get("/orders/{order_id}")
 def order_status(order_id: str):
     order = get_order_status(order_id)
+
+    if order is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
+
+    return order
+
+@app.post("/orders/{order_id}/ready")
+def mark_ready(order_id: str):
+    order = mark_order_ready(order_id)
 
     if order is None:
         raise HTTPException(
