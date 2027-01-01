@@ -1,3 +1,5 @@
+from fastapi import FastAPI, HTTPException
+
 from fastapi import FastAPI
 from sqlalchemy import text
 from app.database import engine
@@ -23,12 +25,15 @@ def test_db():
     except Exception as e:
         return {"error": str(e)}
     
-
+    
 @app.get("/orders/{order_id}")
 def order_status(order_id: str):
     order = get_order_status(order_id)
 
     if order is None:
-        return {"error": "Order not found"}
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
 
     return order
