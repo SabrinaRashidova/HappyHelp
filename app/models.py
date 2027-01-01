@@ -45,3 +45,33 @@ class Order(Base):
         DateTime(timezone=True),
         nullable=True
     )
+
+
+class DeliveryIssue(Base):
+    __tablename__ = "delivery_issues"
+
+    issue_id: Mapped[int] = mapped_column(
+        primary_key=True,
+        autoincrement=True
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
+
+    description: Mapped[str] = mapped_column(
+        String,
+        nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String,
+        default="open",
+        nullable=False
+    )
+
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
