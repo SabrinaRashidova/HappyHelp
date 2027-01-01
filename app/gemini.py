@@ -10,3 +10,12 @@ if not GEMINI_API_KEY:
     raise RuntimeError("GEMINI_API_KEY is not configured.")
 
 client = genai.Client(api_key=GEMINI_API_KEY)
+
+
+def test_gemini_connection():
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents="Introduce yourself in one short sentence."
+    )
+
+    return response.text
