@@ -1,6 +1,6 @@
 
 from app.database import SessionLocal
-from app.models import Order
+from app.models import DeliveryIssue, Order
 
 
 def get_order_status(order_id: str):
@@ -46,6 +46,41 @@ def mark_order_ready(order_id: str):
         return {
               "order_id": order.order_id,
             "status": order.status
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+def create_delivery_issue(order_id: str,description: str):
+    db = SessionLocal()
+
+    try:
+        order = db.query(Order).filter(
+            Order.order_id == order_id
+        ).first()
+
+        if order is None:
+            return None
+
+        issue = DeliveryIssue(
+            order_id=order_id,
+            description=description
+        )
+
+        db.add(issue)
+        db.commit()
+        db.refresh(issue)
+
+        return {
+            "issue_id": issue.issue_id,
+            "order_id": issue.order_id,
+            "description": issue.description,
+            "status": issue.status
         }
 
     except Exception:
