@@ -27,7 +27,20 @@ def ask_pharmahelp(user_message: str):
         model="gemini-3.5-flash-lite",
         contents=user_message,
         config=types.GenerateContentConfig(
-            tools=[get_order_status]
+            tools=[get_order_status],
+            tool_config=types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(
+                    mode="ANY"
+                )
+            ),
+            system_instruction=(
+                "You are PharmaHelp, a pharmacy delivery support assistant. "
+                "Always use the get_order_status function to answer questions "
+                "about order status. Never invent or guess order information. "
+                "If the function returns None, clearly tell the caller that "
+                "the order was not found. Only report information returned "
+                "by the function."
+            )
         )
     )
 
