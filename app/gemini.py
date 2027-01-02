@@ -2,8 +2,11 @@ import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from app.orders import get_order_status
-from app.orders import mark_order_ready
+from app.orders import (
+    get_order_status,
+    mark_order_ready,
+    create_delivery_issue
+)
 
 load_dotenv()
 
@@ -36,7 +39,7 @@ def ask_pharmahelp(user_message: str):
         model="gemini-3.5-flash-lite",
         contents=user_message,
         config=types.GenerateContentConfig(
-            tools=[get_order_status, mark_order_ready],
+            tools=[get_order_status, mark_order_ready, create_delivery_issue],
             automatic_function_calling=(
                 types.AutomaticFunctionCallingConfig(disable=True)
             ),
@@ -85,6 +88,21 @@ def ask_pharmahelp(user_message: str):
             "success": True,
             "order": function_result
         }
+    elif function_call.name == "create_delivery_issue":
+        function_result = create_delivery_issue(
+            **function_call.args
+        )
+
+        if function_result is None:
+            tool_result = {
+                "success": False,
+                "message": "Order not found."
+            }
+        else:
+            tool_result = {
+                "success": True,
+                "issue": function_result
+            }
 
     else:
         return "I couldn't process that request."
