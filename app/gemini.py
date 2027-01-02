@@ -1,4 +1,6 @@
 import os
+import logging
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -7,6 +9,8 @@ from app.orders import (
     mark_order_ready,
     create_delivery_issue
 )
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -30,7 +34,7 @@ def test_gemini_connection():
 def ask_pharmahelp(user_message: str):
     system_instruction = (
         "You are PharmaHelp, a pharmacy delivery support assistant. "
-        "Only report order information returned by the database function. "
+        "Only report order information returned by the database function.Say Thank you for informing when a patient informs about delivery issue.Say thank you for using PharmaHelp at the end of your response. "
         "If the function reports that an order was not found, tell the "
         "caller that the order was not found. Never invent order details."
     )
@@ -55,57 +59,62 @@ def ask_pharmahelp(user_message: str):
     if not response.function_calls:
         return "I couldn't process that request."
 
-    function_call = response.function_calls[0]
+    
+    try:
+        function_call = response.function_calls[0]
 
-    if function_call.name == "get_order_status":
-        function_result = get_order_status(
-            **function_call.args
-        )
+        if function_call.name == "get_order_status":
+            function_result = get_order_status(
+                **function_call.args
+            )
 
-        if function_result is None:
-            tool_result = {
-                "found": False,
-                "message": "Order not found."
-            }
+            if function_result is None:
+                tool_result = {
+                    "found": False,
+                    "message": "Order not found."
+                }
+            else:
+                tool_result = {
+                    "found": True,
+                    "order": function_result
+                }
+
+        elif function_call.name == "mark_order_ready":
+            function_result = mark_order_ready(
+                **function_call.args
+            )
+
+            if function_result is None:
+                tool_result = {
+                    "success": False,
+                    "message": "Order not found."
+                }
+            else:
+                tool_result = {
+                    "success": True,
+                    "order": function_result
+                }
+        elif function_call.name == "create_delivery_issue":
+            function_result = create_delivery_issue(
+                **function_call.args
+            )
+
+            if function_result is None:
+                tool_result = {
+                    "success": False,
+                    "message": "Order not found."
+                }
+            else:
+                tool_result = {
+                    "success": True,
+                    "issue": function_result
+                }
+
         else:
-            tool_result = {
-                "found": True,
-                "order": function_result
-            }
-
-    elif function_call.name == "mark_order_ready":
-        function_result = mark_order_ready(
-            **function_call.args
-        )
-
-        if function_result is None:
-            tool_result = {
-            "success": False,
-            "message": "Order not found."
-            }
-        else:
-            tool_result = {
-            "success": True,
-            "order": function_result
-        }
-    elif function_call.name == "create_delivery_issue":
-        function_result = create_delivery_issue(
-            **function_call.args
-        )
-
-        if function_result is None:
-            tool_result = {
-                "success": False,
-                "message": "Order not found."
-            }
-        else:
-            tool_result = {
-                "success": True,
-                "issue": function_result
-            }
-
-    else:
-        return "I couldn't process that request."
+            return "I couldn't process that request."
+    except Exception:
+        logger.exception("Failed to execute PharmaHelp function")
+        return "I'm sorry, I couldn't complete that request. Please try again."
 
 
     function_response_part = types.Part.from_function_response(
