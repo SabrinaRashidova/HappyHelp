@@ -90,3 +90,21 @@ def create_delivery_issue(order_id: str,description: str):
 
     finally:
         db.close()
+
+
+def verify_patient(order_id: str, patient_name: str):
+    db = SessionLocal()
+
+    try:
+        order = db.query(Order).filter(
+            Order.order_id == order_id,
+            Order.patient_name.ilike(patient_name.strip())
+        ).first()
+
+        if order is None:
+            return False
+
+        return True
+
+    finally:
+        db.close()
