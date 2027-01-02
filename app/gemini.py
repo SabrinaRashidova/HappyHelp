@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from app.orders import get_order_status
+from app.orders import mark_order_ready
 
 load_dotenv()
 
@@ -35,7 +36,7 @@ def ask_pharmahelp(user_message: str):
         model="gemini-3.5-flash-lite",
         contents=user_message,
         config=types.GenerateContentConfig(
-            tools=[get_order_status],
+            tools=[get_order_status, mark_order_ready],
             automatic_function_calling=(
                 types.AutomaticFunctionCallingConfig(disable=True)
             ),
@@ -53,23 +54,40 @@ def ask_pharmahelp(user_message: str):
 
     function_call = response.function_calls[0]
 
-    if function_call.name != "get_order_status":
-        return "I couldn't process that request."
+    if function_call.name == "get_order_status":
+        function_result = get_order_status(
+            **function_call.args
+        )
 
-    function_result = get_order_status(
-        **function_call.args
-    )
-
-    if function_result is None:
-        tool_result = {
+        if function_result is None:
+            tool_result = {
             "found": False,
             "message": "Order not found."
         }
-    else:
-        tool_result = {
+        else:
+            tool_result = {
             "found": True,
             "order": function_result
         }
+
+    elif function_call.name == "mark_order_ready":
+        function_result = mark_order_ready(
+            **function_call.args
+        )
+
+        if function_result is None:
+            tool_result = {
+            "success": False,
+            "message": "Order not found."
+            }
+        else:
+            tool_result = {
+            "success": True,
+            "order": function_result
+        }
+
+    else:
+        return "I couldn't process that request."
 
 
     function_response_part = types.Part.from_function_response(
