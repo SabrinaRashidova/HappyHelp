@@ -1,14 +1,11 @@
 import os
 import logging
+from urllib import response
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from app.orders import (
-    get_order_status,
-    mark_order_ready,
-    create_delivery_issue
-)
+from app.orders import get_verified_order_status
 
 logger = logging.getLogger(__name__)
 
@@ -34,22 +31,28 @@ def test_gemini_connection():
 def ask_pharmahelp(user_message: str):
     system_instruction = (
         "You are PharmaHelp, a pharmacy delivery support assistant. "
-        "Only report order information returned by the database function.Say thank you for using PharmaHelp at the end of your response. "
-        "If the function reports that an order was not found, tell the "
-        "caller that the order was not found. Never invent order details."
+        "You help patients with pharmacy delivery orders. "
+        "Before retrieving an order, you must obtain both the order ID "
+        "and the full name of the patient associated with that order. "
+        "If either detail is missing, politely ask the caller for it. "
+        "Never invent either detail. "
+        "Use get_verified_order_status to retrieve order information. "
+        "If verification fails, politely explain that you could not "
+        "verify the order. Do not reveal any order information. "
+        "Only report information returned by the function."
     )
 
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=user_message,
         config=types.GenerateContentConfig(
-            tools=[get_order_status, mark_order_ready, create_delivery_issue],
+            tools=[get_verified_order_status],
             automatic_function_calling=(
                 types.AutomaticFunctionCallingConfig(disable=True)
             ),
             tool_config=types.ToolConfig(
                 function_calling_config=types.FunctionCallingConfig(
-                    mode="ANY"
+                    mode="AUTO"
                 )
             ),
             system_instruction=system_instruction
@@ -57,61 +60,19 @@ def ask_pharmahelp(user_message: str):
     )
 
     if not response.function_calls:
-        return "I couldn't process that request."
+     return response.text or "Could you provide your order number and the patient's full name?"
 
-    
+
     try:
         function_call = response.function_calls[0]
 
-        if function_call.name == "get_order_status":
-            function_result = get_order_status(
-                **function_call.args
-            )
-
-            if function_result is None:
-                tool_result = {
-                    "found": False,
-                    "message": "Order not found."
-                }
-            else:
-                tool_result = {
-                    "found": True,
-                    "order": function_result
-                }
-
-        elif function_call.name == "mark_order_ready":
-            function_result = mark_order_ready(
-                **function_call.args
-            )
-
-            if function_result is None:
-                tool_result = {
-                    "success": False,
-                    "message": "Order not found."
-                }
-            else:
-                tool_result = {
-                    "success": True,
-                    "order": function_result
-                }
-        elif function_call.name == "create_delivery_issue":
-            function_result = create_delivery_issue(
-                **function_call.args
-            )
-
-            if function_result is None:
-                tool_result = {
-                    "success": False,
-                    "message": "Order not found."
-                }
-            else:
-                tool_result = {
-                    "success": True,
-                    "issue": function_result
-                }
-
-        else:
+        if function_call.name != "get_verified_order_status":
             return "I couldn't process that request."
+
+        tool_result = get_verified_order_status(
+            **function_call.args
+     )
+
     except Exception:
         logger.exception("Failed to execute PharmaHelp function")
         return "I'm sorry, I couldn't complete that request. Please try again."
