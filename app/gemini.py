@@ -34,7 +34,7 @@ def test_gemini_connection():
 def ask_pharmahelp(user_message: str):
     system_instruction = (
         "You are PharmaHelp, a pharmacy delivery support assistant. "
-        "Only report order information returned by the database function.Say Thank you for informing when a patient informs about delivery issue.Say thank you for using PharmaHelp at the end of your response. "
+        "Only report order information returned by the database function.Say thank you for using PharmaHelp at the end of your response. "
         "If the function reports that an order was not found, tell the "
         "caller that the order was not found. Never invent order details."
     )
@@ -127,19 +127,24 @@ def ask_pharmahelp(user_message: str):
         parts=[function_response_part]
     )
 
-    final_response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=[
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=user_message)]
-            ),
-            response.candidates[0].content,
-            function_response_content
-        ],
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction
+    try:
+        final_response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=[
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text=user_message)]
+                ),
+                response.candidates[0].content,
+                function_response_content
+            ],
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction
+            )
         )
-    )
 
-    return final_response.text
+        return final_response.text
+
+    except Exception:
+        logger.exception("Failed to generate final Gemini response")
+        return "I'm sorry, I'm having trouble responding right now. Please try again."
