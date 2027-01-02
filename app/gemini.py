@@ -61,14 +61,14 @@ def ask_pharmahelp(user_message: str):
 
         if function_result is None:
             tool_result = {
-            "found": False,
-            "message": "Order not found."
-        }
+                "found": False,
+                "message": "Order not found."
+            }
         else:
             tool_result = {
-            "found": True,
-            "order": function_result
-        }
+                "found": True,
+                "order": function_result
+            }
 
     elif function_call.name == "mark_order_ready":
         function_result = mark_order_ready(
