@@ -108,3 +108,19 @@ def verify_patient(order_id: str, patient_name: str):
 
     finally:
         db.close()
+
+def get_verified_order_status(order_id: str, patient_name: str):
+    is_verified = verify_patient(order_id, patient_name)
+
+    if not is_verified:
+        return {
+            "verified": False,
+            "message": "Patient verification failed."
+        }
+
+    order = get_order_status(order_id)
+
+    return {
+        "verified": True,
+        "order": order
+    }
