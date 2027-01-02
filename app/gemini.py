@@ -1,11 +1,11 @@
 import os
 import logging
-from urllib import response
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from app.orders import get_verified_order_status
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,8 @@ def ask_pharmahelp(user_message: str):
         "Only report information returned by the function."
     )
 
+    start_time = time.perf_counter()
+
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=user_message,
@@ -58,6 +60,9 @@ def ask_pharmahelp(user_message: str):
             system_instruction=system_instruction
         )
     )
+
+    elapsed_time = time.perf_counter() - start_time
+    print(f"Gemini first response time: {elapsed_time:.2f} seconds")
 
     if not response.function_calls:
      return response.text or "Could you provide your order number and the patient's full name?"
